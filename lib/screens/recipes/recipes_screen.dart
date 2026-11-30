@@ -70,8 +70,8 @@ class _SuggestionCard extends StatelessWidget {
               Tooltip(
                 message: 'Você tem todos os ingredientes',
                 child: Icon(
-                  Icons.check_circle,
-                  color: Theme.of(context).colorScheme.primary,
+                  Icons.shopping_basket,
+                  color: Colors.green.shade700,
                 ),
               ),
             if (suggestion.expiringCount > 0)

@@ -17,6 +17,7 @@ import '../screens/profile/profile_screen.dart';
 import '../screens/recipes/recipe_detail_screen.dart';
 import '../screens/recipes/recipes_screen.dart';
 import '../screens/scanner/barcode_scan_screen.dart';
+import '../widgets/content_width.dart';
 import '../widgets/main_shell.dart';
 
 const _authPaths = {'/login', '/register', '/forgot-password'};
@@ -26,12 +27,21 @@ const _setupPath = '/household/setup';
 /// estado de login e de casa (sessão persistente: reabrir o app logado vai
 /// direto à Home).
 GoRouter createRouter(AuthProvider auth, HouseholdProvider household) {
+  // Mantém a splash visível por um tempo mínimo, mesmo que o Firebase responda
+  // rápido, para a tela de abertura não "piscar".
+  final splashDone = ValueNotifier(false);
+  Future.delayed(
+    const Duration(milliseconds: 2000),
+    () => splashDone.value = true,
+  );
+
   return GoRouter(
     initialLocation: '/splash',
-    // Reavalia o redirect quando o login OU a casa mudam.
-    refreshListenable: Listenable.merge([auth, household]),
+    // Reavalia o redirect quando o login, a casa ou a splash mudam.
+    refreshListenable: Listenable.merge([auth, household, splashDone]),
     redirect: (context, state) {
       final path = state.matchedLocation;
+      if (!splashDone.value) return path == '/splash' ? null : '/splash';
       if (!auth.isReady) return path == '/splash' ? null : '/splash';
       if (!auth.isLoggedIn) return _authPaths.contains(path) ? null : '/login';
       if (!household.isReady) return path == '/splash' ? null : '/splash';
@@ -53,6 +63,7 @@ GoRouter createRouter(AuthProvider auth, HouseholdProvider household) {
         path: '/forgot-password',
         builder: (_, _) => const ForgotPasswordScreen(),
       ),
+      // As telas abaixo (fora das abas) ficam centralizadas no tablet.
       // Abas com barra inferior. As telas fora daqui (formulário, casa) abrem
       // por cima, em tela cheia.
       StatefulShellRoute.indexedStack(
@@ -64,26 +75,37 @@ GoRouter createRouter(AuthProvider auth, HouseholdProvider household) {
           _tab('/profile', const ProfileScreen()),
         ],
       ),
-      GoRoute(path: '/household', builder: (_, _) => const HouseholdScreen()),
-      GoRoute(path: '/items/new', builder: (_, _) => const ItemFormScreen()),
-      GoRoute(path: '/scanner', builder: (_, _) => const BarcodeScanScreen()),
+      GoRoute(
+        path: '/household',
+        builder: (_, _) => const ContentWidth(child: HouseholdScreen()),
+      ),
+      GoRoute(
+        path: '/items/new',
+        builder: (_, _) => const ContentWidth(child: ItemFormScreen()),
+      ),
+      GoRoute(
+        path: '/scanner',
+        builder: (_, _) => const ContentWidth(child: BarcodeScanScreen()),
+      ),
       GoRoute(
         path: '/debug/rfid',
-        builder: (_, _) => const RfidSimulatorScreen(),
+        builder: (_, _) => const ContentWidth(child: RfidSimulatorScreen()),
       ),
       GoRoute(
         path: '/items/:id/edit',
-        builder: (_, state) =>
-            ItemFormScreen(itemId: state.pathParameters['id']),
+        builder: (_, state) => ContentWidth(
+          child: ItemFormScreen(itemId: state.pathParameters['id']),
+        ),
       ),
       GoRoute(
         path: '/recipes/:id',
-        builder: (_, state) =>
-            RecipeDetailScreen(recipeId: state.pathParameters['id']!),
+        builder: (_, state) => ContentWidth(
+          child: RecipeDetailScreen(recipeId: state.pathParameters['id']!),
+        ),
       ),
       GoRoute(
         path: _setupPath,
-        builder: (_, _) => const HouseholdSetupScreen(),
+        builder: (_, _) => const ContentWidth(child: HouseholdSetupScreen()),
       ),
     ],
   );
