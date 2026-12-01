@@ -1,4 +1,4 @@
-# Miscellaneous
+﻿# Miscellaneous
 *.class
 *.log
 *.pyc
@@ -47,7 +47,6 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Docs locais (não versionar)
+# Docs locais (nÃ£o versionar)
 CLAUDE.md
-README.md
 docs/
